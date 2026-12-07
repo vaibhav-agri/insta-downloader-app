@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 
 type Mode = "link" | "username";
 type AppState = "idle" | "loading" | "error" | "success";
@@ -227,9 +230,8 @@ function RevealOnScroll({
   return (
     <div
       ref={setNode}
-      className={`transition-all duration-700 ease-out ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-      } ${className}`}
+      className={`transition-all duration-700 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+        } ${className}`}
     >
       {children}
     </div>
@@ -388,7 +390,7 @@ export default function InstaDownloaderPage() {
       </div>
 
       {/* HEADER */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-xl">
+      {/* <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <a href="#" className="group flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
@@ -424,6 +426,12 @@ export default function InstaDownloaderPage() {
             <a href="#guides" className="rounded-full px-3.5 py-1.5 hover:bg-zinc-800 hover:text-white transition">
               Guides
             </a>
+            <Link
+              href="/blog"
+              className="rounded-full px-3.5 py-1.5 hover:bg-zinc-800 hover:text-white transition"
+            >
+              Blog
+            </Link>
             <span className="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-emerald-400">
               <span className="relative flex h-2 w-2">
                 <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
@@ -441,7 +449,9 @@ export default function InstaDownloaderPage() {
             No Login
           </button>
         </div>
-      </header>
+      </header> */}
+
+      <SiteHeader/>
 
       {/* MAIN */}
       <main className="relative z-10 flex-1">
@@ -480,11 +490,10 @@ export default function InstaDownloaderPage() {
                       setResult(null);
                       setUiState("idle");
                     }}
-                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${
-                      mode === "link"
+                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${mode === "link"
                         ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
                         : "text-zinc-400 hover:text-white"
-                    }`}
+                      }`}
                   >
                     Reel / Post Link
                   </button>
@@ -497,11 +506,10 @@ export default function InstaDownloaderPage() {
                       setResult(null);
                       setUiState("idle");
                     }}
-                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${
-                      mode === "username"
+                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${mode === "username"
                         ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
                         : "text-zinc-400 hover:text-white"
-                    }`}
+                      }`}
                   >
                     Username / Profile
                   </button>
@@ -970,14 +978,14 @@ export default function InstaDownloaderPage() {
       </main>
 
       {/* FOOTER */}
-      <footer className="relative z-10 border-t border-zinc-800 bg-zinc-950/95 pt-12 pb-8">
+      {/* <footer className="relative z-10 border-t border-zinc-800 bg-zinc-950/95 pt-12 pb-8">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-base font-extrabold text-white">
                 Instagram-
                 <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                   Story Viewer
+                  Story Viewer
                 </span>
               </p>
               <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
@@ -1056,7 +1064,8 @@ export default function InstaDownloaderPage() {
             © 2026 Instagram Story Viewer. All rights reserved. Disclaimer: Instagram Story Viewer is an independent tool and is not affiliated with Instagram™ or Meta Platforms, Inc.
           </div>
         </div>
-      </footer>
+      </footer> */}
+      <SiteFooter/>
     </div>
   );
 }
