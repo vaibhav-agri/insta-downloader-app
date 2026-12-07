@@ -148,7 +148,7 @@ const GUIDES = [
     tag: "QUICK GUIDE",
     tagClass: "bg-amber-500/15 text-amber-300 border-amber-500/30",
     title: "How to Copy an Instagram Reel Link?",
-    desc: "Tap the Share icon on any public Reel or Post, choose Copy Link, and paste it into Insta-Downloader above.",
+    desc: "Tap the Share icon on any public Reel or Post, choose Copy Link, and paste it into Instagram Story Viewer above.",
     meta: "2 min read",
   },
   {
@@ -162,7 +162,7 @@ const GUIDES = [
     tag: "PUBLIC VS PRIVATE",
     tagClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
     title: "Why Can't Private Accounts Be Fetched?",
-    desc: "Insta-Downloader only accesses publicly available media. Private profiles are protected by Instagram privacy rules.",
+    desc: "Instagram Story Viewer only accesses publicly available media. Private profiles are protected by Instagram privacy rules.",
     meta: "3 min read",
   },
   {
@@ -407,9 +407,9 @@ export default function InstaDownloaderPage() {
               </svg>
             </div>
             <span className="text-lg font-extrabold tracking-tight text-white">
-              Insta-
+              Instagram-
               <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                Downloader
+                Story Viewer
               </span>
             </span>
           </a>
@@ -808,7 +808,7 @@ export default function InstaDownloaderPage() {
               <h2 className="mt-4 text-2xl font-extrabold text-white sm:text-4xl">
                 Explore All Free Tools by{" "}
                 <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                  Insta-Downloader
+                  Instagram Story Viewer
                 </span>
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400">
@@ -864,7 +864,7 @@ export default function InstaDownloaderPage() {
               <h2 className="mt-4 text-2xl font-extrabold text-white sm:text-4xl">
                 Common Ways People Use{" "}
                 <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                  Insta-Downloader
+                  Instagram Story Viewer
                 </span>
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400">
@@ -975,9 +975,9 @@ export default function InstaDownloaderPage() {
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-base font-extrabold text-white">
-                Insta-
+                Instagram-
                 <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                  Downloader
+                   Story Viewer
                 </span>
               </p>
               <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
@@ -1053,7 +1053,7 @@ export default function InstaDownloaderPage() {
           </div>
 
           <div className="mt-8 border-t border-zinc-800 pt-5 text-center text-[11px] text-zinc-500">
-            © 2026 Insta-Downloader. All rights reserved. Disclaimer: Insta-Downloader is an independent tool and is not affiliated with Instagram™ or Meta Platforms, Inc.
+            © 2026 Instagram Story Viewer. All rights reserved. Disclaimer: Instagram Story Viewer is an independent tool and is not affiliated with Instagram™ or Meta Platforms, Inc.
           </div>
         </div>
       </footer>
