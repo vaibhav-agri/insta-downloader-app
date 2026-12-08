@@ -32,8 +32,6 @@ export default function BlogPage() {
         </div>
       </header> */}
 
-      <SiteHeader/>
-
       {/* Hero Section */}
       <section className="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6">
         <span className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-3 py-1 text-xs font-medium text-pink-400">

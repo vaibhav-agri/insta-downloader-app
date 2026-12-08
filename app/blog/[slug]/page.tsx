@@ -51,8 +51,6 @@ export default async function BlogPostPage({
         </div>
       </header> */}
 
-      <SiteHeader/>
-
       {/* Main Content + Sidebar Grid */}
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

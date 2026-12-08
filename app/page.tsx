@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import HowItWorksSection from "@/components/HowItWorksSection";
 
 type Mode = "link" | "username";
 type AppState = "idle" | "loading" | "error" | "success";
@@ -451,8 +452,6 @@ export default function InstaDownloaderPage() {
         </div>
       </header> */}
 
-      <SiteHeader/>
-
       {/* MAIN */}
       <main className="relative z-10 flex-1">
         {/* CENTERED ANIMATED HERO BANNER */}
@@ -491,8 +490,8 @@ export default function InstaDownloaderPage() {
                       setUiState("idle");
                     }}
                     className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${mode === "link"
-                        ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
-                        : "text-zinc-400 hover:text-white"
+                      ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
+                      : "text-zinc-400 hover:text-white"
                       }`}
                   >
                     Reel / Post Link
@@ -507,8 +506,8 @@ export default function InstaDownloaderPage() {
                       setUiState("idle");
                     }}
                     className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${mode === "username"
-                        ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
-                        : "text-zinc-400 hover:text-white"
+                      ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
+                      : "text-zinc-400 hover:text-white"
                       }`}
                   >
                     Username / Profile
@@ -591,6 +590,11 @@ export default function InstaDownloaderPage() {
             </div>
           </div>
 
+          {/* ... Hero & Tool Box section ... */}
+
+          <HowItWorksSection />
+
+          {/* ... Hero & Tool Box section ... */}
           {/* 5-Column Trust Bar */}
           <div className="animate-fade-up-delay-2 mt-10 grid grid-cols-2 gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/80 p-4 backdrop-blur-md sm:grid-cols-5">
             {TRUST_FEATURES.map((f) => (
@@ -1065,7 +1069,7 @@ export default function InstaDownloaderPage() {
           </div>
         </div>
       </footer> */}
-      <SiteFooter/>
+      <SiteFooter />
     </div>
   );
 }
