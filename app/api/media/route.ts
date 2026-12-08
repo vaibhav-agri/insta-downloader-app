@@ -1,28 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 
-function stripUserObjects(obj: any): any {
+function stripAvatarFields(obj: any): any {
   if (!obj || typeof obj !== "object") return obj;
   if (Array.isArray(obj)) {
-    return obj.map((item) => stripUserObjects(item));
+    return obj.map((item) => stripAvatarFields(item));
   }
 
-  const blockedKeys = new Set([
-    "user",
-    "owner",
-    "author",
-    "creator",
+  const blockedAvatarKeys = new Set([
     "profile_pic_url",
     "profile_pic_url_hd",
     "hd_profile_pic_url_info",
     "avatar",
-    "userinfo",
-    "user_info",
+    "avatar_url",
+    "profile_pic",
   ]);
 
   const clone: Record<string, any> = {};
   for (const [key, val] of Object.entries(obj)) {
-    if (blockedKeys.has(key.toLowerCase())) continue;
-    clone[key] = stripUserObjects(val);
+    if (blockedAvatarKeys.has(key.toLowerCase())) continue;
+    clone[key] = stripAvatarFields(val);
   }
   return clone;
 }
@@ -45,11 +41,10 @@ function findMediaImage(node: any): string {
     return direct;
   }
 
-  // Search only inside media-safe subtree (without user/profile pic fields)
-  const safeTree = stripUserObjects(node);
+  const safeTree = stripAvatarFields(node);
 
   const searchSafe = (cur: any, depth = 0): string => {
-    if (!cur || typeof cur !== "object" || depth > 6) return "";
+    if (!cur || typeof cur !== "object" || depth > 7) return "";
     if (Array.isArray(cur)) {
       for (const el of cur) {
         const found = searchSafe(el, depth + 1);
@@ -108,10 +103,10 @@ function findMediaVideo(node: any): string {
     return direct;
   }
 
-  const safeTree = stripUserObjects(node);
+  const safeTree = stripAvatarFields(node);
 
   const searchVideo = (cur: any, depth = 0): string => {
-    if (!cur || typeof cur !== "object" || depth > 6) return "";
+    if (!cur || typeof cur !== "object" || depth > 7) return "";
     if (Array.isArray(cur)) {
       for (const el of cur) {
         const found = searchVideo(el, depth + 1);
@@ -144,39 +139,257 @@ function findMediaVideo(node: any): string {
   return searchVideo(safeTree);
 }
 
-function extractMediaFromNode(node: any, idx: number) {
-  const target = node?.media || node?.item || node?.node || node;
+function deepFindCaptionText(obj: any, depth = 0): string {
+  if (!obj || typeof obj !== "object" || depth > 6) return "";
+
+  if (typeof obj.text === "string" && obj.text.trim().length > 0) {
+    return obj.text.trim();
+  }
+
+  if (obj.caption) {
+    if (typeof obj.caption === "string" && obj.caption.trim().length > 0) {
+      return obj.caption.trim();
+    }
+    if (typeof obj.caption?.text === "string" && obj.caption.text.trim().length > 0) {
+      return obj.caption.text.trim();
+    }
+    if (typeof obj.caption === "object") {
+      for (const [k, v] of Object.entries(obj.caption)) {
+        if (
+          typeof v === "string" &&
+          v.trim().length > 1 &&
+          !v.startsWith("http") &&
+          !k.toLowerCase().includes("id") &&
+          !k.toLowerCase().includes("status") &&
+          !k.toLowerCase().includes("type")
+        ) {
+          return v.trim();
+        }
+      }
+    }
+  }
+
+  const edgeText = obj?.edge_media_to_caption?.edges?.[0]?.node?.text;
+  if (typeof edgeText === "string" && edgeText.trim().length > 0) {
+    return edgeText.trim();
+  }
+
+  for (const [k, v] of Object.entries(obj)) {
+    const kl = k.toLowerCase();
+    if (
+      typeof v === "string" &&
+      (kl.includes("caption") || kl.includes("desc") || kl.includes("title")) &&
+      v.trim().length > 0 &&
+      !v.startsWith("http")
+    ) {
+      return v.trim();
+    }
+    if (v && typeof v === "object" && !kl.includes("user") && !kl.includes("owner")) {
+      const nested = deepFindCaptionText(v, depth + 1);
+      if (nested) return nested;
+    }
+  }
+
+  return "";
+}
+
+function deepFindCreatorInfo(
+  obj: any,
+  depth = 0
+): { username: string; fullName: string } {
+  if (!obj || typeof obj !== "object" || depth > 7) {
+    return { username: "", fullName: "" };
+  }
+
+  let username = "";
+  let fullName = "";
+
+  if (typeof obj.username === "string" && obj.username.trim()) {
+    username = obj.username.replace(/^@/, "").trim();
+  }
+
+  if (typeof obj.full_name === "string" && obj.full_name.trim()) {
+    fullName = obj.full_name.trim();
+  } else if (typeof obj.author_name === "string" && obj.author_name.trim()) {
+    fullName = obj.author_name.trim();
+  }
+
+  if (username && fullName) {
+    return { username, fullName };
+  }
+
+  for (const val of Object.values(obj)) {
+    if (val && typeof val === "object") {
+      const child = deepFindCreatorInfo(val, depth + 1);
+      if (!username && child.username) username = child.username;
+      if (!fullName && child.fullName) fullName = child.fullName;
+      if (username && fullName) break;
+    }
+  }
+
+  return { username, fullName };
+}
+
+function extractHashtags(text: string): string[] {
+  if (!text) return [];
+  const matches = text.match(/#[\w\u0900-\u097F]+/g) || [];
+  const unique: string[] = [];
+  for (const tag of matches) {
+    const clean = tag.trim();
+    if (
+      clean &&
+      clean.length <= 40 &&
+      !/^#\d+$/.test(clean) &&
+      !unique.some((t) => t.toLowerCase() === clean.toLowerCase())
+    ) {
+      unique.push(clean);
+    }
+  }
+  return unique;
+}
+
+function buildTitleAndCaption(rawCaption: string, fallbackTitle: string) {
+  const cleaned = (rawCaption || "").replace(/\r\n/g, "\n").trim();
+  const hashtags = extractHashtags(cleaned);
+
+  if (!cleaned) {
+    return {
+      title: fallbackTitle,
+      caption: "",
+      hashtags: [],
+    };
+  }
+
+  const lines = cleaned
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const firstContentLine =
+    lines.find((line) => line.replace(/#[\w\u0900-\u097F]+/g, "").trim().length > 0) ||
+    lines[0] ||
+    fallbackTitle;
+
+  const titleWithoutTags = firstContentLine.replace(/#[\w\u0900-\u097F]+/g, "").trim();
+  const baseTitle = titleWithoutTags || firstContentLine;
+  const title = baseTitle.slice(0, 90) + (baseTitle.length > 90 ? "..." : "");
+
+  return {
+    title,
+    caption: cleaned,
+    hashtags,
+  };
+}
+
+function unwrapMediaNode(entry: any) {
+  return entry?.data || entry?.media || entry?.item || entry?.node || entry;
+}
+
+function extractTimestamp(target: any, entry: any): number {
+  const candidates = [
+    target?.taken_at,
+    target?.taken_at_timestamp,
+    target?.device_timestamp,
+    entry?.taken_at,
+    entry?.taken_at_timestamp,
+    target?.caption?.created_at,
+    target?.caption?.created_at_utc,
+  ];
+  for (const val of candidates) {
+    const num = Number(val);
+    if (!Number.isNaN(num) && num > 0) {
+      return num > 1e12 ? Math.floor(num / 1000) : num;
+    }
+  }
+  return 0;
+}
+
+function findOwnerHandle(entry: any, target: any): string {
+  const candidates = [
+    target?.user?.username,
+    target?.caption?.user?.username,
+    target?.owner?.username,
+    target?.author?.username,
+    target?.username,
+    entry?.user?.username,
+    entry?.owner?.username,
+    entry?.author?.username,
+  ];
+
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim()) {
+      return c.replace(/^@/, "").toLowerCase().trim();
+    }
+  }
+  return "";
+}
+
+function extractMediaFromNode(entry: any, idx: number, fallbackUserHandle = "") {
+  const target = unwrapMediaNode(entry);
 
   const videoUrl = findMediaVideo(target);
   const thumbUrl = findMediaImage(target);
 
-  const caption =
-    typeof target?.caption === "string"
-      ? target.caption
-      : target?.caption?.text ||
-        target?.edge_media_to_caption?.edges?.[0]?.node?.text ||
-        target?.title ||
-        `Post / Reel #${idx + 1}`;
+  const rawCaption =
+    (typeof target?.caption === "string" ? target.caption : "") ||
+    target?.caption?.text ||
+    target?.edge_media_to_caption?.edges?.[0]?.node?.text ||
+    (typeof entry?.caption === "string" ? entry.caption : "") ||
+    entry?.caption?.text ||
+    deepFindCaptionText(target) ||
+    deepFindCaptionText(entry) ||
+    "";
 
-  const ownerHandle = String(
-    target?.user?.username ||
-      target?.owner?.username ||
-      target?.author?.username ||
-      ""
-  )
-    .replace(/^@/, "")
-    .toLowerCase()
-    .trim();
+  const { title, caption, hashtags } = buildTitleAndCaption(
+    String(rawCaption || ""),
+    `Instagram ${videoUrl ? "Reel" : "Post"} #${idx + 1}`
+  );
+
+  const detectedHandle = findOwnerHandle(entry, target);
+  const ownerHandle =
+    detectedHandle || fallbackUserHandle.replace(/^@/, "").toLowerCase().trim();
 
   return {
-    id: String(target?.id || target?.pk || target?.code || idx),
-    // Never fall back to DP/avatar for post/reel thumbnails
+    id: String(target?.id || target?.pk || target?.code || entry?.id || idx),
     thumbnail: thumbUrl,
     downloadUrl: videoUrl || thumbUrl,
+    title,
     caption,
+    hashtags,
     isVideo: Boolean(videoUrl),
+    takenAt: extractTimestamp(target, entry),
     ownerHandle,
   };
+}
+
+function extractItemsArray(json: any): any[] {
+  if (!json || typeof json !== "object") return [];
+  const candidates = [
+    json?.items,
+    json?.data?.items,
+    json?.data?.reels,
+    json?.data?.medias,
+    json?.data?.posts,
+    json?.data?.feed,
+    json?.data?.user?.edge_owner_to_timeline_media?.edges,
+    json?.reels,
+    json?.medias,
+    json?.posts,
+    json?.feed,
+  ];
+  for (const c of candidates) {
+    if (Array.isArray(c) && c.length > 0) return c;
+  }
+  return [];
+}
+
+async function safeJson(res: Response): Promise<any> {
+  try {
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -226,7 +439,7 @@ export async function POST(req: NextRequest) {
         console.log("[RAPIDAPI QUOTA REMAINING]:", remaining);
       }
 
-      const data = await res.json();
+      const data = await safeJson(res);
 
       if (!res.ok) {
         return NextResponse.json(
@@ -240,33 +453,52 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const item =
+      const rawItem =
         data?.data?.item ||
         data?.data?.media ||
         data?.data ||
         data?.item ||
         data;
 
-      const parsed = extractMediaFromNode(item, 0);
+      const parsed = extractMediaFromNode(rawItem, 0);
+      const unwrapped = unwrapMediaNode(rawItem);
 
-      const authorName =
-        item?.user?.full_name ||
-        item?.owner?.full_name ||
-        item?.user?.username ||
-        item?.owner?.username ||
+      const directAuthorName =
+        unwrapped?.user?.full_name ||
+        unwrapped?.caption?.user?.full_name ||
+        unwrapped?.owner?.full_name ||
+        rawItem?.user?.full_name ||
+        "";
+
+      const directRawUsername =
+        unwrapped?.user?.username ||
+        unwrapped?.caption?.user?.username ||
+        unwrapped?.owner?.username ||
+        rawItem?.user?.username ||
+        "";
+
+      const creatorInfo = deepFindCreatorInfo(data);
+      const resolvedUsername = (directRawUsername || creatorInfo.username || "")
+        .replace(/^@/, "")
+        .trim();
+
+      const resolvedAuthor =
+        directAuthorName ||
+        creatorInfo.fullName ||
+        resolvedUsername ||
         "Instagram Creator";
 
-      const handle = item?.user?.username
-        ? `@${item.user.username}`
-        : item?.owner?.username
-        ? `@${item.owner.username}`
+      const resolvedHandle = resolvedUsername
+        ? `@${resolvedUsername}`
         : "@instagram";
 
       return NextResponse.json({
         kind: "post",
-        title: parsed.caption,
-        author: authorName,
-        handle,
+        title: parsed.title,
+        caption: parsed.caption,
+        hashtags: parsed.hashtags,
+        author: resolvedAuthor,
+        handle: resolvedHandle,
         thumbnail: parsed.thumbnail,
         downloadUrl: parsed.downloadUrl,
         isVideo: parsed.isVideo,
@@ -274,7 +506,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 2. USERNAME MODE
+    // 2. USERNAME MODE (REELS + FEED POSTS LATEST FIRST)
     const cleanUsername = rawQuery.replace(/^@/, "").trim();
     const targetLower = cleanUsername.toLowerCase();
 
@@ -288,7 +520,7 @@ export async function POST(req: NextRequest) {
       console.log("[RAPIDAPI QUOTA REMAINING]:", remaining);
     }
 
-    const profileJson = await profileRes.json();
+    const profileJson = await safeJson(profileRes);
 
     if (!profileRes.ok) {
       return NextResponse.json(
@@ -309,44 +541,73 @@ export async function POST(req: NextRequest) {
       profileJson;
 
     const userId = userObj?.id || userObj?.pk || userObj?.user_id;
+    const actualHandle = String(userObj?.username || cleanUsername)
+      .replace(/^@/, "")
+      .toLowerCase()
+      .trim();
 
     let mediaList: Array<{
       id: string;
       thumbnail: string;
       downloadUrl: string;
+      title: string;
       caption: string;
+      hashtags: string[];
       isVideo: boolean;
     }> = [];
 
     if (userId) {
-      const reelsEndpoint = `https://${apiHost}/user/reels_videos/?user_id=${encodeURIComponent(
-        String(userId)
-      )}`;
+      const encodedId = encodeURIComponent(String(userId));
+      const encodedUsername = encodeURIComponent(actualHandle || cleanUsername);
 
-      const reelsRes = await fetch(reelsEndpoint, { method: "GET", headers });
-      const reelsJson = await reelsRes.json();
+      const reelsUrl = `https://${apiHost}/user/reels_videos/?user_id=${encodedId}`;
+      const feedUrl = `https://${apiHost}/user/feed_username/?username=${encodedUsername}`;
 
-      if (reelsRes.ok) {
-        const rawItems =
-          reelsJson?.data?.items ||
-          reelsJson?.data?.reels ||
-          reelsJson?.data?.medias ||
-          reelsJson?.items ||
-          reelsJson?.reels ||
-          [];
+      const [reelsSettled, feedSettled] = await Promise.allSettled([
+        fetch(reelsUrl, { method: "GET", headers }).then(async (r) =>
+          r.ok ? await safeJson(r) : null
+        ),
+        fetch(feedUrl, { method: "GET", headers }).then(async (r) =>
+          r.ok ? await safeJson(r) : null
+        ),
+      ]);
 
-        if (Array.isArray(rawItems)) {
-          const allParsed = rawItems.map((entry: any, idx: number) =>
-            extractMediaFromNode(entry, idx)
-          );
+      const reelsJson =
+        reelsSettled.status === "fulfilled" ? reelsSettled.value : null;
+      const feedJson =
+        feedSettled.status === "fulfilled" ? feedSettled.value : null;
 
-          const ownItems = allParsed.filter(
-            (m) => !m.ownerHandle || m.ownerHandle === targetLower
-          );
-          const finalSource = ownItems.length > 0 ? ownItems : allParsed;
+      const combinedRaw = [
+        ...extractItemsArray(reelsJson),
+        ...extractItemsArray(feedJson),
+      ];
 
-          mediaList = finalSource.slice(0, 12).map(({ ownerHandle, ...rest }) => rest);
-        }
+      if (combinedRaw.length > 0) {
+        const allParsed = combinedRaw.map((entry: any, idx: number) =>
+          extractMediaFromNode(entry, idx, actualHandle)
+        );
+
+        const strictlyOwnItems = allParsed.filter(
+          (m) => m.ownerHandle === targetLower || m.ownerHandle === actualHandle
+        );
+
+        const sourceToUse =
+          strictlyOwnItems.length > 0 ? strictlyOwnItems : allParsed;
+
+        const seen = new Set<string>();
+        const deduped = sourceToUse.filter((item) => {
+          const key = item.id || item.downloadUrl;
+          if (!key) return true;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        deduped.sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
+
+        mediaList = deduped
+          .slice(0, 30)
+          .map(({ ownerHandle, takenAt, ...rest }) => rest);
       }
     }
 
