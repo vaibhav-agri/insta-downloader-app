@@ -1,8 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import SiteHeader from "@/components/SiteHeader";
+import React, { useEffect, useRef, useState } from "react";
 import SiteFooter from "@/components/SiteFooter";
 import HowItWorksSection from "@/components/HowItWorksSection";
 
@@ -192,17 +190,6 @@ const GUIDES = [
   },
 ];
 
-const POPULAR_TAGS = [
-  "Instagram Reels Downloader",
-  "IG Video Saver",
-  "Instagram DP Downloader",
-  "Profile Media Viewer",
-  "HD Post Downloader",
-  "No Login IG Saver",
-  "MP4 Reel Download",
-  "Instagram Photo Saver",
-];
-
 function RevealOnScroll({
   children,
   className = "",
@@ -231,8 +218,9 @@ function RevealOnScroll({
   return (
     <div
       ref={setNode}
-      className={`transition-all duration-700 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-        } ${className}`}
+      className={`transition-all duration-700 ease-out ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+      } ${className}`}
     >
       {children}
     </div>
@@ -248,6 +236,8 @@ export default function InstaDownloaderPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
 
+  const resultBoxRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     const onScroll = () => {
       const doc = document.documentElement;
@@ -262,6 +252,27 @@ export default function InstaDownloaderPage() {
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Auto-scroll smoothly to result/error/loading box right below the input form
+  useEffect(() => {
+    if (uiState === "idle") return;
+
+    const timer = setTimeout(() => {
+      const el =
+        resultBoxRef.current || document.getElementById("fetch-result");
+      if (el) {
+        const headerOffset = 84;
+        const topPos =
+          el.getBoundingClientRect().top + window.scrollY - headerOffset;
+        window.scrollTo({
+          top: Math.max(0, topPos),
+          behavior: "smooth",
+        });
+      }
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [uiState, result]);
 
   const triggerDownload = async (url: string, filename: string, idKey: string) => {
     if (!url) return;
@@ -390,68 +401,6 @@ export default function InstaDownloaderPage() {
         <div className="animate-orb-1 absolute bottom-20 left-1/3 h-[340px] w-[340px] rounded-full bg-amber-500/10 blur-[140px]" />
       </div>
 
-      {/* HEADER */}
-      {/* <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <a href="#" className="group flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"
-                />
-              </svg>
-            </div>
-            <span className="text-lg font-extrabold tracking-tight text-white">
-              Instagram-
-              <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                Story Viewer
-              </span>
-            </span>
-          </a>
-
-          <nav className="hidden items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900/90 px-2 py-1 text-xs font-medium text-zinc-300 md:flex">
-            <a href="#tools" className="rounded-full px-3.5 py-1.5 hover:bg-zinc-800 hover:text-white transition">
-              Tools
-            </a>
-            <a href="#use-cases" className="rounded-full px-3.5 py-1.5 hover:bg-zinc-800 hover:text-white transition">
-              Use Cases
-            </a>
-            <a href="#guides" className="rounded-full px-3.5 py-1.5 hover:bg-zinc-800 hover:text-white transition">
-              Guides
-            </a>
-            <Link
-              href="/blog"
-              className="rounded-full px-3.5 py-1.5 hover:bg-zinc-800 hover:text-white transition"
-            >
-              Blog
-            </Link>
-            <span className="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-emerald-400">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              Live API
-            </span>
-          </nav>
-
-          <button
-            type="button"
-            onClick={() => jumpToTool("link")}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-pink-500/40 hover:bg-zinc-800 transition"
-          >
-            No Login
-          </button>
-        </div>
-      </header> */}
-
       {/* MAIN */}
       <main className="relative z-10 flex-1">
         {/* CENTERED ANIMATED HERO BANNER */}
@@ -489,10 +438,11 @@ export default function InstaDownloaderPage() {
                       setResult(null);
                       setUiState("idle");
                     }}
-                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${mode === "link"
-                      ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
-                      : "text-zinc-400 hover:text-white"
-                      }`}
+                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${
+                      mode === "link"
+                        ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
                   >
                     Reel / Post Link
                   </button>
@@ -505,10 +455,11 @@ export default function InstaDownloaderPage() {
                       setResult(null);
                       setUiState("idle");
                     }}
-                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${mode === "username"
-                      ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
-                      : "text-zinc-400 hover:text-white"
-                      }`}
+                    className={`rounded-lg py-2.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${
+                      mode === "username"
+                        ? "bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
                   >
                     Username / Profile
                   </button>
@@ -590,11 +541,204 @@ export default function InstaDownloaderPage() {
             </div>
           </div>
 
-          {/* ... Hero & Tool Box section ... */}
+          {/* FETCHED OUTPUT / LOADING / ERROR RIGHT BELOW SEARCH BOX + AUTO SCROLL */}
+          <div id="fetch-result" ref={resultBoxRef}>
+            {/* LOADING */}
+            {uiState === "loading" && (
+              <div className="mx-auto mt-8 max-w-4xl rounded-2xl border border-zinc-800 bg-zinc-900/90 p-8 text-center">
+                <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-pink-500/20 border-t-pink-500" />
+                <p className="mt-3 text-sm font-semibold text-zinc-200">
+                  Fetching live media from Instagram...
+                </p>
+              </div>
+            )}
 
-          <HowItWorksSection />
+            {/* ERROR */}
+            {uiState === "error" && (
+              <div
+                role="alert"
+                className="mx-auto mt-8 max-w-4xl rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"
+              >
+                <p className="font-bold text-red-300">Error</p>
+                <p className="mt-1">{errorMessage}</p>
+              </div>
+            )}
 
-          {/* ... Hero & Tool Box section ... */}
+            {/* SUCCESS: SINGLE POST / REEL */}
+            {uiState === "success" && result?.kind === "post" && (
+              <div className="animate-fade-up mx-auto mt-8 max-w-4xl overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/95 p-5 shadow-2xl">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-12">
+                  <div className="sm:col-span-5">
+                    {result.thumbnail ? (
+                      <img
+                        src={result.thumbnail}
+                        alt={result.author}
+                        className="aspect-square w-full rounded-xl object-cover bg-zinc-950 border border-zinc-800"
+                      />
+                    ) : (
+                      <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-zinc-950 text-xs text-zinc-500 border border-zinc-800">
+                        No Preview Thumbnail
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col justify-between sm:col-span-7">
+                    <div>
+                      <p className="text-base font-bold text-white">{result.author}</p>
+                      <p className="text-xs text-pink-400">{result.handle}</p>
+                      <p className="mt-3 rounded-xl bg-zinc-950 p-3 text-xs text-zinc-300 border border-zinc-800 leading-relaxed">
+                        {result.title}
+                      </p>
+                    </div>
+
+                    <div className="mt-5">
+                      {result.downloadUrl ? (
+                        <button
+                          type="button"
+                          disabled={downloadingId === "post-main"}
+                          onClick={() =>
+                            triggerDownload(
+                              result.downloadUrl,
+                              result.isVideo ? "instagram_reel" : "instagram_post",
+                              "post-main"
+                            )
+                          }
+                          className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-3.5 text-sm font-bold text-white hover:opacity-95 disabled:opacity-60 transition"
+                        >
+                          {downloadingId === "post-main"
+                            ? "Downloading..."
+                            : `Download ${result.isVideo ? "Video / Reel" : "Media"}`}
+                        </button>
+                      ) : (
+                        <p className="text-xs text-amber-300 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
+                          Media URL not found in API response.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SUCCESS: PROFILE + SELECTABLE MEDIA ITEMS */}
+            {uiState === "success" && result?.kind === "profile" && (
+              <div className="animate-fade-up mx-auto mt-8 max-w-5xl space-y-5">
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900/95 p-5 shadow-xl">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    {result.profile.avatar ? (
+                      <img
+                        src={result.profile.avatar}
+                        alt={result.profile.username}
+                        className="h-20 w-20 rounded-full object-cover border-2 border-pink-500/60"
+                      />
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-pink-500/20 text-xl font-bold text-pink-400">
+                        {result.profile.name.charAt(0)}
+                      </div>
+                    )}
+
+                    <div className="flex-1">
+                      <h2 className="text-lg font-extrabold text-white">
+                        {result.profile.name}
+                      </h2>
+                      <p className="text-xs font-medium text-pink-400">
+                        {result.profile.username}
+                      </p>
+                      {result.profile.bio && (
+                        <p className="mt-1.5 text-xs text-zinc-400">{result.profile.bio}</p>
+                      )}
+                      <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-zinc-300">
+                        {result.profile.postsCount !== null && (
+                          <span>Posts/Reels: {result.profile.postsCount}</span>
+                        )}
+                        {result.profile.followers !== null && (
+                          <span>Followers: {result.profile.followers.toLocaleString()}</span>
+                        )}
+                        {result.profile.following !== null && (
+                          <span>Following: {result.profile.following.toLocaleString()}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {result.profile.avatar && (
+                      <button
+                        type="button"
+                        disabled={downloadingId === "profile-dp"}
+                        onClick={() =>
+                          triggerDownload(
+                            result.profile.avatar,
+                            `${result.profile.username.replace(/^@/, "")}_dp`,
+                            "profile-dp"
+                          )
+                        }
+                        className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-zinc-700 text-center disabled:opacity-60 transition"
+                      >
+                        {downloadingId === "profile-dp" ? "Downloading..." : "Download DP"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900/95 p-5 shadow-xl">
+                  <h3 className="text-sm font-bold text-white mb-4">
+                    Profile Reels &amp; Media ({result.media.length}) — Choose what to download:
+                  </h3>
+
+                  {result.media.length === 0 ? (
+                    <p className="text-xs text-zinc-400">
+                      No media items returned for this profile.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      {result.media.map((item) => (
+                        <div
+                          key={item.id}
+                          className="group flex flex-col justify-between rounded-xl border border-zinc-800 p-3 bg-zinc-950 hover:-translate-y-1 hover:border-pink-500/40 transition-all duration-200"
+                        >
+                          <div>
+                            {item.thumbnail ? (
+                              <img
+                                src={item.thumbnail}
+                                alt={item.caption}
+                                className="aspect-square w-full rounded-lg object-cover bg-zinc-900"
+                              />
+                            ) : (
+                              <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-zinc-900 text-xs text-zinc-500">
+                                No Preview
+                              </div>
+                            )}
+                            <p className="mt-2.5 line-clamp-2 text-xs text-zinc-300">
+                              {item.caption}
+                            </p>
+                          </div>
+
+                          {item.downloadUrl && (
+                            <button
+                              type="button"
+                              disabled={downloadingId === item.id}
+                              onClick={() =>
+                                triggerDownload(
+                                  item.downloadUrl,
+                                  `reel_${item.id}`,
+                                  item.id
+                                )
+                              }
+                              className="mt-3 block w-full rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 py-2 text-center text-xs font-bold text-white hover:opacity-95 disabled:opacity-60 transition"
+                            >
+                              {downloadingId === item.id
+                                ? "Downloading..."
+                                : `Download ${item.isVideo ? "Reel" : "Media"}`}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* 5-Column Trust Bar */}
           <div className="animate-fade-up-delay-2 mt-10 grid grid-cols-2 gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/80 p-4 backdrop-blur-md sm:grid-cols-5">
             {TRUST_FEATURES.map((f) => (
@@ -612,202 +756,10 @@ export default function InstaDownloaderPage() {
               </div>
             ))}
           </div>
-
-          {/* LOADING */}
-          {uiState === "loading" && (
-            <div className="mx-auto mt-8 max-w-4xl rounded-2xl border border-zinc-800 bg-zinc-900/90 p-8 text-center">
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-pink-500/20 border-t-pink-500" />
-              <p className="mt-3 text-sm font-semibold text-zinc-200">
-                Fetching live media from Instagram...
-              </p>
-            </div>
-          )}
-
-          {/* ERROR */}
-          {uiState === "error" && (
-            <div
-              role="alert"
-              className="mx-auto mt-8 max-w-4xl rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"
-            >
-              <p className="font-bold text-red-300">Error</p>
-              <p className="mt-1">{errorMessage}</p>
-            </div>
-          )}
-
-          {/* SUCCESS: SINGLE POST / REEL */}
-          {uiState === "success" && result?.kind === "post" && (
-            <div className="animate-fade-up mx-auto mt-8 max-w-4xl overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/95 p-5 shadow-2xl">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-12">
-                <div className="sm:col-span-5">
-                  {result.thumbnail ? (
-                    <img
-                      src={result.thumbnail}
-                      alt={result.author}
-                      className="aspect-square w-full rounded-xl object-cover bg-zinc-950 border border-zinc-800"
-                    />
-                  ) : (
-                    <div className="flex aspect-square w-full items-center justify-center rounded-xl bg-zinc-950 text-xs text-zinc-500 border border-zinc-800">
-                      No Preview Thumbnail
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col justify-between sm:col-span-7">
-                  <div>
-                    <p className="text-base font-bold text-white">{result.author}</p>
-                    <p className="text-xs text-pink-400">{result.handle}</p>
-                    <p className="mt-3 rounded-xl bg-zinc-950 p-3 text-xs text-zinc-300 border border-zinc-800 leading-relaxed">
-                      {result.title}
-                    </p>
-                  </div>
-
-                  <div className="mt-5">
-                    {result.downloadUrl ? (
-                      <button
-                        type="button"
-                        disabled={downloadingId === "post-main"}
-                        onClick={() =>
-                          triggerDownload(
-                            result.downloadUrl,
-                            result.isVideo ? "instagram_reel" : "instagram_post",
-                            "post-main"
-                          )
-                        }
-                        className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-3.5 text-sm font-bold text-white hover:opacity-95 disabled:opacity-60 transition"
-                      >
-                        {downloadingId === "post-main"
-                          ? "Downloading..."
-                          : `Download ${result.isVideo ? "Video / Reel" : "Media"}`}
-                      </button>
-                    ) : (
-                      <p className="text-xs text-amber-300 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
-                        Media URL not found in API response.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SUCCESS: PROFILE + SELECTABLE MEDIA ITEMS */}
-          {uiState === "success" && result?.kind === "profile" && (
-            <div className="animate-fade-up mx-auto mt-8 max-w-5xl space-y-5">
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/95 p-5 shadow-xl">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                  {result.profile.avatar ? (
-                    <img
-                      src={result.profile.avatar}
-                      alt={result.profile.username}
-                      className="h-20 w-20 rounded-full object-cover border-2 border-pink-500/60"
-                    />
-                  ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-pink-500/20 text-xl font-bold text-pink-400">
-                      {result.profile.name.charAt(0)}
-                    </div>
-                  )}
-
-                  <div className="flex-1">
-                    <h2 className="text-lg font-extrabold text-white">
-                      {result.profile.name}
-                    </h2>
-                    <p className="text-xs font-medium text-pink-400">
-                      {result.profile.username}
-                    </p>
-                    {result.profile.bio && (
-                      <p className="mt-1.5 text-xs text-zinc-400">{result.profile.bio}</p>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-zinc-300">
-                      {result.profile.postsCount !== null && (
-                        <span>Posts/Reels: {result.profile.postsCount}</span>
-                      )}
-                      {result.profile.followers !== null && (
-                        <span>Followers: {result.profile.followers.toLocaleString()}</span>
-                      )}
-                      {result.profile.following !== null && (
-                        <span>Following: {result.profile.following.toLocaleString()}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {result.profile.avatar && (
-                    <button
-                      type="button"
-                      disabled={downloadingId === "profile-dp"}
-                      onClick={() =>
-                        triggerDownload(
-                          result.profile.avatar,
-                          `${result.profile.username.replace(/^@/, "")}_dp`,
-                          "profile-dp"
-                        )
-                      }
-                      className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-zinc-700 text-center disabled:opacity-60 transition"
-                    >
-                      {downloadingId === "profile-dp" ? "Downloading..." : "Download DP"}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/95 p-5 shadow-xl">
-                <h3 className="text-sm font-bold text-white mb-4">
-                  Profile Reels &amp; Media ({result.media.length}) — Choose what to download:
-                </h3>
-
-                {result.media.length === 0 ? (
-                  <p className="text-xs text-zinc-400">
-                    No media items returned for this profile.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    {result.media.map((item) => (
-                      <div
-                        key={item.id}
-                        className="group flex flex-col justify-between rounded-xl border border-zinc-800 p-3 bg-zinc-950 hover:-translate-y-1 hover:border-pink-500/40 transition-all duration-200"
-                      >
-                        <div>
-                          {item.thumbnail ? (
-                            <img
-                              src={item.thumbnail}
-                              alt={item.caption}
-                              className="aspect-square w-full rounded-lg object-cover bg-zinc-900"
-                            />
-                          ) : (
-                            <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-zinc-900 text-xs text-zinc-500">
-                              No Preview
-                            </div>
-                          )}
-                          <p className="mt-2.5 line-clamp-2 text-xs text-zinc-300">
-                            {item.caption}
-                          </p>
-                        </div>
-
-                        {item.downloadUrl && (
-                          <button
-                            type="button"
-                            disabled={downloadingId === item.id}
-                            onClick={() =>
-                              triggerDownload(
-                                item.downloadUrl,
-                                `reel_${item.id}`,
-                                item.id
-                              )
-                            }
-                            className="mt-3 block w-full rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 py-2 text-center text-xs font-bold text-white hover:opacity-95 disabled:opacity-60 transition"
-                          >
-                            {downloadingId === item.id
-                              ? "Downloading..."
-                              : `Download ${item.isVideo ? "Reel" : "Media"}`}
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </section>
+
+        {/* HOW IT WORKS SECTION */}
+        <HowItWorksSection onSelectMode={(selectedMode) => jumpToTool(selectedMode)} />
 
         {/* SECTION 2: TOOLS GRID */}
         <section id="tools" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -981,94 +933,6 @@ export default function InstaDownloaderPage() {
         </section>
       </main>
 
-      {/* FOOTER */}
-      {/* <footer className="relative z-10 border-t border-zinc-800 bg-zinc-950/95 pt-12 pb-8">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-base font-extrabold text-white">
-                Instagram-
-                <span className="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 bg-clip-text text-transparent">
-                  Story Viewer
-                </span>
-              </p>
-              <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
-                A fast, free tool to preview and download public Instagram Reels, posts, and HD profile pictures.
-              </p>
-              <p className="mt-3 text-[11px] font-medium text-emerald-400">
-                🔒 Secure HTTPS connection
-              </p>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white">Popular Tools</h4>
-              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
-                <li>
-                  <button type="button" onClick={() => jumpToTool("link")} className="hover:text-white transition">
-                    Reels &amp; Video Downloader
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => jumpToTool("link")} className="hover:text-white transition">
-                    Post &amp; Carousel Saver
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => jumpToTool("username")} className="hover:text-white transition">
-                    HD Profile DP Viewer
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => jumpToTool("username")} className="hover:text-white transition">
-                    Profile Reels Explorer
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white">Quick Guides</h4>
-              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
-                <li><a href="#guides" className="hover:text-white transition">How to Copy a Reel Link</a></li>
-                <li><a href="#guides" className="hover:text-white transition">Save HD Profile Pictures</a></li>
-                <li><a href="#guides" className="hover:text-white transition">Public vs Private Accounts</a></li>
-                <li><a href="#guides" className="hover:text-white transition">Where Downloads Are Saved</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white">Legal &amp; Privacy</h4>
-              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
-                <li><a href="#use-cases" className="hover:text-white transition">Privacy-First Design</a></li>
-                <li><a href="#guides" className="hover:text-white transition">Creator Rights &amp; Fair Use</a></li>
-                <li><a href="#tools" className="hover:text-white transition">Public Media Only</a></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-10 border-t border-zinc-800 pt-6">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              POPULAR SEARCHES &amp; TOOLS
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {POPULAR_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => jumpToTool("link")}
-                  className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-[11px] text-zinc-400 hover:-translate-y-0.5 hover:border-pink-500/40 hover:text-white transition-all"
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-8 border-t border-zinc-800 pt-5 text-center text-[11px] text-zinc-500">
-            © 2026 Instagram Story Viewer. All rights reserved. Disclaimer: Instagram Story Viewer is an independent tool and is not affiliated with Instagram™ or Meta Platforms, Inc.
-          </div>
-        </div>
-      </footer> */}
       <SiteFooter />
     </div>
   );
